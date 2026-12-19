@@ -575,18 +575,18 @@ ren.setAnimationLoop(t=>{petals.rotation.y=t*.00003;petals.position.y=-((t*.0012
 </script>
 <!--TAOYUAN-PLAY-->
 <style>
-body>canvas:not(#frame){position:fixed!important;inset:0;z-index:0}#load{pointer-events:none}#play{position:fixed;inset:0;z-index:50;pointer-events:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:"Noto Serif TC",serif}
+body>canvas:not(#frame){position:fixed!important;inset:0;z-index:0}#load{pointer-events:none}#play{position:fixed;inset:0;z-index:50;pointer-events:none;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;font-family:"Noto Serif TC",serif}
 #plaque{position:absolute;top:10px;left:12px;background:rgba(43,28,18,.72);color:#f3d9a4;border:1px solid #c9a45c;border-radius:14px;padding:8px 14px;pointer-events:auto}
 #plaque b{font-size:19px;letter-spacing:.18em}#plaque span{display:block;font-size:11px;color:#ffe9bd}
 #coins{position:absolute;top:12px;right:12px;background:rgba(43,28,18,.78);color:#ffd98a;border:1px solid #c9a45c;border-radius:999px;padding:7px 12px;pointer-events:auto;font-size:14px}
 #shareLine{position:absolute;top:52px;right:12px;background:#06c755;color:#fff;border:0;border-radius:999px;padding:8px 13px;pointer-events:auto;font-weight:700}
 #chars{position:absolute;inset:0;pointer-events:none}.char{position:absolute;z-index:20;touch-action:manipulation;width:74px;text-align:center;pointer-events:auto;background:none;border:0;cursor:pointer;animation:walk 9s ease-in-out infinite alternate;filter:drop-shadow(0 6px 8px #0008)}
 .char img{width:62px;height:62px;object-fit:cover;object-position:top;border-radius:50%;border:3px solid #f3d9a4}
-.char span{display:block;margin-top:2px;background:rgba(43,28,18,.82);color:#ffe9bd;border-radius:999px;font-size:12px;padding:3px 4px}
+.char span{display:block;white-space:nowrap;margin-top:2px;background:rgba(43,28,18,.82);color:#ffe9bd;border-radius:999px;font-size:12px;padding:3px 4px}
 @keyframes walk{from{transform:translate(0,0)}to{transform:translate(46px,-18px)}}
 #bottom{position:absolute;z-index:20;left:12px;right:12px;bottom:12px;display:flex;gap:8px;pointer-events:auto}
 #bottom button{flex:1;padding:13px;border-radius:14px;border:1px solid #c9a45c;background:rgba(43,28,18,.88);color:#ffe9bd;font-size:16px}
-#panel{position:absolute;z-index:30;left:10px;right:10px;bottom:72px;max-height:72vh;overflow:auto;background:rgba(38,24,16,.96);color:#fff2d8;border:1px solid #c9a45c;border-radius:20px;padding:14px;pointer-events:auto;display:none}
+#panel{position:absolute;z-index:30;left:10px;right:10px;bottom:72px;max-height:min(72vh,calc(100dvh - 92px));overflow:auto;overscroll-behavior:contain;box-sizing:border-box;background:rgba(38,24,16,.96);color:#fff2d8;border:1px solid #c9a45c;border-radius:20px;padding:14px;pointer-events:auto;display:none}
 #panel.open{display:block}
 #panel img.hero{width:100%;max-height:42vh;object-fit:cover;object-position:top;border-radius:14px}
 #panel h2{margin:8px 0 2px;color:#f3d9a4}#panel .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -601,23 +601,15 @@ body>canvas:not(#frame){position:fixed!important;inset:0;z-index:0}#load{pointer
  #plaque{top:18px;left:20px;padding:12px 20px}#plaque b{font-size:26px}#plaque span{font-size:13px}
  #coins{top:18px;right:20px;font-size:17px;padding:9px 16px}
  #shareLine{top:66px;right:20px;font-size:15px;padding:10px 16px}
- .char{width:138px}
- .char img{width:124px;height:168px;object-fit:cover;object-position:top center;border-radius:20px;border:3px solid #f3d9a4;transition:transform .25s}
- .char:hover img{transform:scale(1.06)}
- .char span{font-size:15px;padding:5px 6px;margin-top:5px}
- .char:nth-child(1){left:20%!important;top:36%!important}
- .char:nth-child(2){left:47%!important;top:46%!important}
- .char:nth-child(3){left:71%!important;top:32%!important}
- @keyframes walk{from{transform:translate(0,0)}to{transform:translate(72px,-24px)}}
  #bottom{left:50%;right:auto;transform:translateX(-50%);width:min(660px,62vw);bottom:20px}
  #bottom button{padding:16px;font-size:18px}
- #panel{right:24px;bottom:96px;width:460px;max-height:82vh;padding:18px}
- #panel img.hero{max-height:54vh}
+ #panel{left:auto;right:24px;top:116px;bottom:96px;width:min(420px,calc(100vw - 48px));max-height:none;padding:16px}
+ #panel img.hero{height:min(38vh,360px);max-height:38vh}
  #panel h2{font-size:26px}#panel p{font-size:17px;line-height:1.6}
 }
 </style>
 <div id="play">
-<div id="plaque"><b>江東・桃源別苑</b><span>初入桃源・三美先行版 v3（桌面修復）</span></div>
+<div id="plaque"><b>江東・桃源別苑</b><span>初入桃源・三美先行版 v4（Mac面板修復）</span></div>
 <div id="coins">🪙 <span id="coinN">1788</span></div>
 <button type="button" id="shareLine">分享到 LINE</button>
 <div id="chars"></div>
