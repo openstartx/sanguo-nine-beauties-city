@@ -623,6 +623,12 @@ if(DUSK){
  waterMat.color.set(0xf2cfb4);
  sunDisc.visible=true;sunDisc.material.color.set(0xffc27a);sunDisc.position.copy(sun.position).normalize().multiplyScalar(255);sunDisc.lookAt(0,0,0);
  document.body.style.background='#e9c3a3';}
+// 網頁版三美頭像釘在 3D 住所前（不再浮在空中）；只調整位置，不改介面層程式
+{const ANCH={'大喬':[14,.6,0],'小喬':[38.5,3.4,-36.5],'孫尚香':[-17,.6,24]},v=new THREE.Vector3();
+ LIFE.push(()=>{for(const el of document.querySelectorAll('#chars .char')){const nm=Object.keys(ANCH).find(k=>el.textContent.includes(k));if(!nm)continue;
+  v.set(...ANCH[nm]).project(cam);const vis=v.z<1&&Math.abs(v.x)<1.05&&v.y<1.05&&v.y>-1.2;
+  el.style.left=((v.x+1)/2*innerWidth).toFixed(1)+'px';el.style.top=((1-v.y)/2*innerHeight).toFixed(1)+'px';
+  el.style.transform='translate(-50%,-100%)';el.style.animation='none';el.style.visibility=vis?'visible':'hidden';}});}
 // 落花
 const pn=300,pos=new Float32Array(pn*3);for(let i=0;i<pn;i++){pos.set([(Math.random()-.5)*120,Math.random()*35,(Math.random()-.5)*120],i*3);}
 const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
