@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>江東・九美桃源城</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#f7d9b0;font-family:"Noto Serif TC",serif}
+#ui{position:fixed;top:0;left:0;right:0;padding:14px;text-align:center;color:#5b3413;pointer-events:none;text-shadow:0 1px #fff8}
+#ui h1{margin:0;font-size:22px;letter-spacing:.3em}#ui p{margin:4px 0 0;font-size:12px}
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#5b3413;background:#f7d9b0;z-index:2}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script></head>
+<body><div id="load">桃源城載入中…</div><div id="ui"><h1>江東・九美桃源城</h1><p>拖曳旋轉・雙指縮放</p></div>
+<script type="module">
+import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xf7d9b0);scene.fog=new THREE.Fog(0xf7d9b0,90,220);
+const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,500);cam.position.set(0,55,75);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,2));
+ren.shadowMap.enabled=true;document.body.appendChild(ren.domElement);
+const ctl=new OrbitControls(cam,ren.domElement);ctl.maxPolarAngle=1.35;ctl.minDistance=20;ctl.maxDistance=160;ctl.target.set(0,2,0);
+scene.add(new THREE.HemisphereLight(0xfff2dd,0x8a6a4a,1.15));
+const sun=new THREE.DirectionalLight(0xffd9a0,2.2);sun.position.set(40,60,25);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
+// ground, lake, roads, walls (procedural)
+const ground=new THREE.Mesh(new THREE.CircleGeometry(85,48),new THREE.MeshStandardMaterial({color:0x9dbb7a}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const lake=new THREE.Mesh(new THREE.CircleGeometry(17,40),new THREE.MeshStandardMaterial({color:0x7fc4c9,roughness:.15,metalness:.1}));
+lake.rotation.x=-Math.PI/2;lake.position.set(4,.06,6);lake.scale.set(1.25,.8,1);scene.add(lake);
+const roadMat=new THREE.MeshStandardMaterial({color:0xd8c9a8});
+[[0,0,7,130,0],[0,-6,120,7,0]].forEach(([x,z,w,d])=>{const r=new THREE.Mesh(new THREE.PlaneGeometry(w,d),roadMat);r.rotation.x=-Math.PI/2;r.position.set(x,.04,z);r.receiveShadow=true;scene.add(r);});
+const wallMat=new THREE.MeshStandardMaterial({color:0xb8a88e});
+for(let i=0;i<4;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(132,5,2.5),wallMat);const a=i*Math.PI/2;w.position.set(Math.sin(a)*66,2.5,Math.cos(a)*66);w.rotation.y=a;w.castShadow=true;scene.add(w);}
+// assets: name, x, z, targetWidth, rotY
+const A=[['mansion',-26,-34,24,0],['fairy-residence',22,-36,18,0],['courtyard',-48,-14,16,.4],['library-tower',-46,14,13,1.57],['workshop',-30,30,15,0],
+['academy',34,30,16,3.14],['qiyuan',50,12,14,-1.57],['arena-platform',30,-14,16,-.5],['teahouse',46,-30,14,-.6],['cloth-shop',52,30,13,-1.57],
+['market-stall',38,44,9,3.14],['city-gate',0,64,20,3.14],['water-pavilion',20,2,11,-.8],['stone-bridge',2,8,15,1.57],['painted-boat',-2,16,11,.5],
+['guqin-pavilion',-20,8,10,.8],['bamboo',-38,-32,9,0],['bamboo',42,-44,9,1],['willow',-14,20,9,0],['willow',24,18,9,2],['pine',-56,-36,10,0],
+['pine',56,-44,10,1],['peach-tree',-16,-18,9,0],['peach-tree',14,-22,9,1],['peach-tree',-34,44,9,2],['peach-tree',54,44,9,0],
+['scholar-rock',-8,-8,6,0],['scholar-rock',30,10,6,1],['stone-lantern',-6,-26,3,0],['stone-lantern',8,26,3,0],['stone-lantern',-24,16,3,0],['stone-lantern',40,-6,3,0]];
+const cache={};let done=0;
+async function load(name){if(cache[name])return cache[name].clone(true);
+ const t=await(await fetch('assets/'+name+'.b64')).text();const bin=atob(t.trim());const buf=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
+ const url=URL.createObjectURL(new Blob([buf],{type:'model/gltf-binary'}));
+ const g=await new GLTFLoader().loadAsync(url);cache[name]=g.scene;return g.scene.clone(true);}
+for(const[name,x,z,w,ry]of A){try{const o=await load(name);const box=new THREE.Box3().setFromObject(o);const s=box.getSize(new THREE.Vector3());
+ const k=w/Math.max(s.x,s.z);o.scale.setScalar(k);const b2=new THREE.Box3().setFromObject(o);o.position.set(x,-b2.min.y,z);o.rotation.y=ry;
+ o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});scene.add(o);}catch(e){console.warn(name,e);}
+ document.getElementById('load').textContent='桃源城載入中… '+Math.round(++done/A.length*100)+'%';}
+document.getElementById('load').remove();
+// falling petals
+const pn=300,pos=new Float32Array(pn*3);for(let i=0;i<pn;i++){pos.set([(Math.random()-.5)*130,Math.random()*35,(Math.random()-.5)*130],i*3);}
+const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
+const petals=new THREE.Points(pg,new THREE.PointsMaterial({color:0xf6b8c9,size:.55,transparent:true,opacity:.85}));scene.add(petals);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+ren.setAnimationLoop(t=>{petals.rotation.y=t*.00003;petals.position.y=-((t*.0012)%35)+17;ctl.update();ren.render(scene,cam);});
+</script></body></html>
