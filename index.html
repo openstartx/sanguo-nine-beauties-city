@@ -9,7 +9,7 @@
 import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{OrbitControls}from'three/addons/controls/OrbitControls.js';
 // 江東・九美桃源城 公開靜態版（第一層 V2 佈局＋美術統一規格 V1）
 // 佈局：6 座九美特色宅＋7 處公共設施，座標見 taoyuan_plots.json。不新增建築、不生成新素材。
-const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xe2e8e2,120,270);
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xe4e6dc,95,260);
 const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,600);cam.position.set(0,58,82);
 const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,1.5));
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -83,8 +83,8 @@ const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(11,32),
  new THREE.MeshBasicMaterial({color:0xffd9a0,fog:false,transparent:true,opacity:.95}));
 sunDisc.visible=false;scene.add(sunDisc);
 // 光影：柔和日光＋淡霧
-scene.add(new THREE.HemisphereLight(0xf6f3ea,0x93a385,1.55));
-const sun=new THREE.DirectionalLight(0xffe9cc,1.85);sun.position.set(-55,70,45);sun.castShadow=true;
+scene.add(new THREE.HemisphereLight(0xf6f1e6,0x6f7d62,1.35));
+const sun=new THREE.DirectionalLight(0xffe6c4,2.15);sun.position.set(-55,70,45);sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;
 sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.0004;sun.shadow.normalBias=.08;
 scene.add(sun);scene.add(sun.target);
@@ -311,13 +311,13 @@ const A=[
  ['mansion',22,34.8,11,-2.58],             // 12 王異｜將軍府（南水門旁）
  ['market-stall',-7,32,8,1.57],['cloth-shop',8,32,9,-1.57], // 13 市集
  ['city-gate',0,54,19,3.14],['stone-bridge',29,5,8,-.88],['stone-bridge',0,MOAT_Z,12,1.57],
- ['painted-boat',31,24,8,.5],['peach-tree',0,0,7,0],
- ['peach-tree',43+11.5*Math.cos(.3),-40+11.5*Math.sin(.3),8,0,1.2],['peach-tree',43+11.5*Math.cos(1.3),-40+11.5*Math.sin(1.3),8,1,1.2],
- ['peach-tree',43+11.5*Math.cos(3.6),-40+11.5*Math.sin(3.6),8,2,1.2],['peach-tree',43+11.5*Math.cos(4.6),-40+11.5*Math.sin(4.6),8,0,1.2],
- ['peach-tree',43+11.5*Math.cos(5.5),-40+11.5*Math.sin(5.5),8,1,1.2],
- ['peach-tree',-12,14,8,1],['peach-tree',13,15,8,2],['peach-tree',22,-18,8,0],
+ ['painted-boat',31,24,8,.5],['peach-hero',0,0,7,0],
+ ['peach-hero',43+11.5*Math.cos(.3),-40+11.5*Math.sin(.3),8,0,1.2],['peach-hero',43+11.5*Math.cos(1.3),-40+11.5*Math.sin(1.3),8,1,1.2],
+ ['peach-hero',43+11.5*Math.cos(3.6),-40+11.5*Math.sin(3.6),8,2,1.2],['peach-hero',43+11.5*Math.cos(4.6),-40+11.5*Math.sin(4.6),8,0,1.2],
+ ['peach-hero',43+11.5*Math.cos(5.5),-40+11.5*Math.sin(5.5),8,1,1.2],
+ ['peach-hero',-12,14,8,1],['peach-hero',13,15,8,2],['peach-hero',22,-18,8,0],
  ['willow',24,22,9,0],['willow',29,-5,9,2],['willow',51,8,9,1],['willow',27,30,9,0],
- ['pine',-30,-49,10,0],['pine',22,-49,10,1],['pine',-50,-48,10,2],
+ ['pine-hero',-30,-49,14,.15],['pine-hero',22,-50,13,-.2],['pine-hero',-50,-47,13,.3],['pine-hero',25,-38,13,0],['pine-hero',-49,22,13,1.4],['pine-hero',13,49,11,.2],['pine-hero',53,-24,12,-.3],
  ['bamboo',-47,-24,9,0],['bamboo',-34,11,9,1],
  ['scholar-rock',9,9,6,0],['scholar-rock',-25,-14,6,1],
  ['stone-lantern',6,6,3,0],['stone-lantern',-6,6,3,0],['stone-lantern',6,-6,3,0],['stone-lantern',-6,-6,3,0],
@@ -451,14 +451,14 @@ const inSpot=(x,z,pad=0)=>spots.some(([bx,bz,br])=>Math.hypot(x-bx,z-bz)<br+pad)
   leaves.setMatrixAt(n,dummy.matrix);leaves.setColorAt(n,col.set(fr()>.45?'#5f8a6e':'#86a882').offsetHSL((fr()-.5)*.02,0,(fr()-.5)*.07));n++;}
  stalks.count=n;leaves.count=n;stalks.castShadow=true;scene.add(stalks);scene.add(leaves);}
 // 灌木、草叢、花點
-const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.1,1),
- new THREE.MeshStandardMaterial({roughness:.95}),330);
+const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.85,0),
+ new THREE.MeshStandardMaterial({roughness:.95,flatShading:true}),330);
 {let n=0;const col=new THREE.Color();
- const put=(x,z,s)=>{if(n>=130||inWater(x,z)||onStreet(x,z)||rr()<.45)return;
+ const put=(x,z,s)=>{if(n>=110||inWater(x,z)||onStreet(x,z)||rr()<.45)return;
   dummy.position.set(x,.6*s,z);dummy.rotation.set(0,rr()*3.14,0);
   dummy.scale.set(s*(.9+rr()*.7),s*(.55+rr()*.4),s*(.9+rr()*.7));dummy.updateMatrix();
   shrubs.setMatrixAt(n,dummy.matrix);
-  shrubs.setColorAt(n,rr()>.82?col.set('#eab8c4'):col.setHSL(.27+rr()*.06,.26,.5+rr()*.12));n++;};
+  shrubs.setColorAt(n,rr()>.85?col.set('#e6b0be'):col.setHSL(.28+rr()*.06,.28,.36+rr()*.1));n++;};
  for(const[bx,bz,br]of spots)for(let i=0;i<11;i++){const a=i/11*Math.PI*2+rr()*.4;
   put(bx+Math.cos(a)*(br+1+rr()*2.2),bz+Math.sin(a)*(br*.9+1+rr()*2.2),.85+rr()*.95);}
  for(const p of PATHS)for(const[x,z]of p)if(rr()>.5)put(x+(rr()-.5)*6,z+(rr()-.5)*6,.7+rr()*.8);
@@ -499,22 +499,24 @@ for(const[fx,fz,fw,fd,tint]of FARMS){
  const f=new THREE.Mesh(new THREE.PlaneGeometry(fw,fd),new THREE.MeshStandardMaterial({map:farmTex,color:tint,roughness:1}));
  f.rotation.x=-Math.PI/2;f.position.set(fx,fy,fz);f.receiveShadow=true;scene.add(f);}
 const inFarm=(x,z)=>FARMS.some(([fx,fz,fw,fd])=>Math.abs(x-fx)<fw/2+2&&Math.abs(z-fz)<fd/2+2);
-{const forestN=190;
- const canopies=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.4,1),
-  new THREE.MeshStandardMaterial({roughness:.95}),forestN);
- const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.23,.42,3.6,6),
-  new THREE.MeshStandardMaterial({color:0x5a4030,roughness:.95}),forestN);
- let n=0;const col=new THREE.Color(),fr=rnd(733);
- for(let i=0;i<1200&&n<forestN;i++){const a=fr()*Math.PI*2,rad=62+fr()*34;
+{// 第3輪：城外樹林改用 Meshy 樹模型（闊葉／黃山松／桃花）做 InstancedMesh，一種樹一個 draw call
+ async function instGLB(name){const o=await load(name);o.updateMatrixWorld(true);let mesh=null;o.traverse(m=>{if(m.isMesh&&!mesh)mesh=m;});
+  const g=mesh.geometry.clone();g.applyMatrix4(mesh.matrixWorld);if(!g.attributes.normal)g.computeVertexNormals();
+  g.computeBoundingBox();const b=g.boundingBox,w=Math.max(b.max.x-b.min.x,b.max.z-b.min.z);
+  g.translate(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);g.scale(1/w,1/w,1/w);
+  const mat=toonOf(Array.isArray(mesh.material)?mesh.material[0]:mesh.material,true);return{g,mat};}
+ const kinds=[{n:'broadleaf',p:.58,w:[6.5,10]},{n:'pine-hero',p:.26,w:[8,12]},{n:'peach-hero',p:.16,w:[6.5,9]}];
+ const spots2=[];const fr=rnd(733),col=new THREE.Color();
+ for(let i=0;i<1400&&spots2.length<120;i++){const a=fr()*Math.PI*2,rad=62+fr()*34;
   const x=Math.cos(a)*rad,z=4+Math.sin(a)*rad*.86;
-  if(Math.abs(x)<10&&z>50)continue;
-  if(inWater(x,z)||inFarm(x,z))continue;
-  const sc=.9+fr()*1.5,gy=terrH(x,z);
-  dummy.position.set(x,gy+3.2*sc,z);dummy.rotation.set(0,fr()*3,0);
-  dummy.scale.set(sc,sc*(.78+fr()*.4),sc);dummy.updateMatrix();canopies.setMatrixAt(n,dummy.matrix);
-  canopies.setColorAt(n,fr()>.8?col.set('#e9bcc6'):col.setHSL(.29+fr()*.07,.22,.42+fr()*.14));
-  dummy.position.set(x,gy+1.7*sc,z);dummy.scale.set(sc,sc,sc);dummy.updateMatrix();trunks.setMatrixAt(n,dummy.matrix);n++;}
- canopies.count=n;trunks.count=n;canopies.receiveShadow=true;scene.add(canopies);scene.add(trunks);
+  if(Math.abs(x)<10&&z>50)continue;if(inWater(x,z)||inFarm(x,z))continue;
+  if(spots2.some(([px,pz])=>Math.hypot(px-x,pz-z)<6))continue;
+  const r=fr();spots2.push([x,z,r<kinds[0].p?0:r<kinds[0].p+kinds[1].p?1:2]);}
+ for(let k=0;k<kinds.length;k++){try{const{g,mat}=await instGLB(kinds[k].n);const list=spots2.filter(s=>s[2]===k);
+  const im=new THREE.InstancedMesh(g,mat,list.length);
+  list.forEach(([x,z],i)=>{const w=kinds[k].w[0]+fr()*(kinds[k].w[1]-kinds[k].w[0]);
+   dummy.position.set(x,terrH(x,z)-.1,z);dummy.rotation.set(0,fr()*6.28,0);dummy.scale.set(w,w*(.9+fr()*.2),w);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);});
+  im.castShadow=true;im.receiveShadow=true;scene.add(im);}catch(e){console.warn('forest',kinds[k].n,e);}}
  const cliffGeo=new THREE.IcosahedronGeometry(1,2);
  {const pa=cliffGeo.attributes.position,v=new THREE.Vector3();
   for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);
