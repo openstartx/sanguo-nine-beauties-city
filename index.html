@@ -1,50 +1,327 @@
 <!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>江東・九美桃源城</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#f7d9b0;font-family:"Noto Serif TC",serif}
-#ui{position:fixed;top:0;left:0;right:0;padding:14px;text-align:center;color:#5b3413;pointer-events:none;text-shadow:0 1px #fff8}
+<title>江東・九美桃源城</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#f2c491;font-family:"Noto Serif TC",serif}
+#ui{position:fixed;top:0;left:0;right:0;padding:14px;text-align:center;color:#5b3413;pointer-events:none;text-shadow:0 1px #fff8;z-index:3}
 #ui h1{margin:0;font-size:22px;letter-spacing:.3em}#ui p{margin:4px 0 0;font-size:12px}
-#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#5b3413;background:#f7d9b0;z-index:2}</style>
+#load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#5b3413;background:#f2c491;z-index:2}</style>
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script></head>
 <body><div id="load">桃源城載入中…</div><div id="ui"><h1>江東・九美桃源城</h1><p>拖曳旋轉・雙指縮放</p></div>
 <script type="module">
 import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{OrbitControls}from'three/addons/controls/OrbitControls.js';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0xf7d9b0);scene.fog=new THREE.Fog(0xf7d9b0,90,220);
-const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,500);cam.position.set(0,55,75);
+// 美術融合版：程序石板街/草地噪點/湖岸沙紋/水面反射、環湖道路網、建築台基庭院地坪、
+// 植被包覆、ACES 色調、夕陽低角度長陰影、燈籠點光。不新增建築、不生成新素材。
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xf0c49a,95,240);
+const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,600);cam.position.set(0,58,82);
 const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,2));
-ren.shadowMap.enabled=true;document.body.appendChild(ren.domElement);
-const ctl=new OrbitControls(cam,ren.domElement);ctl.maxPolarAngle=1.35;ctl.minDistance=20;ctl.maxDistance=160;ctl.target.set(0,2,0);
-scene.add(new THREE.HemisphereLight(0xfff2dd,0x8a6a4a,1.15));
-const sun=new THREE.DirectionalLight(0xffd9a0,2.2);sun.position.set(40,60,25);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-70;sun.shadow.camera.right=70;sun.shadow.camera.top=70;sun.shadow.camera.bottom=-70;scene.add(sun);
-// ground, lake, roads, walls (procedural)
-const ground=new THREE.Mesh(new THREE.CircleGeometry(85,48),new THREE.MeshStandardMaterial({color:0x9dbb7a}));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-const lake=new THREE.Mesh(new THREE.CircleGeometry(17,40),new THREE.MeshStandardMaterial({color:0x7fc4c9,roughness:.15,metalness:.1}));
-lake.rotation.x=-Math.PI/2;lake.position.set(4,.06,6);lake.scale.set(1.25,.8,1);scene.add(lake);
-const roadMat=new THREE.MeshStandardMaterial({color:0xd8c9a8});
-[[0,0,7,130,0],[0,-6,120,7,0]].forEach(([x,z,w,d])=>{const r=new THREE.Mesh(new THREE.PlaneGeometry(w,d),roadMat);r.rotation.x=-Math.PI/2;r.position.set(x,.04,z);r.receiveShadow=true;scene.add(r);});
-const wallMat=new THREE.MeshStandardMaterial({color:0xb8a88e});
-for(let i=0;i<4;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(132,5,2.5),wallMat);const a=i*Math.PI/2;w.position.set(Math.sin(a)*66,2.5,Math.cos(a)*66);w.rotation.y=a;w.castShadow=true;scene.add(w);}
-// assets: name, x, z, targetWidth, rotY
+ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+ren.outputColorSpace=THREE.SRGBColorSpace;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.18;
+document.body.appendChild(ren.domElement);
+const ctl=new OrbitControls(cam,ren.domElement);ctl.maxPolarAngle=1.35;ctl.minDistance=18;ctl.maxDistance=170;ctl.target.set(0,2,0);
+// 程序紋理
+const rnd=s=>()=>{s=(s*16807)%2147483647;return(s-1)/2147483646;};
+function ctex(w,h,draw,rx=1,ry=1){const cv=document.createElement('canvas');cv.width=w;cv.height=h;draw(cv.getContext('2d'));
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);
+ t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;}
+const stoneTex=(rx,ry)=>ctex(512,512,c=>{c.fillStyle='#8a7c66';c.fillRect(0,0,512,512);const r=rnd(31);
+ for(let row=0;row<5;row++){let x=-r()*60;const y=row*102.4,h=102.4;
+  while(x<512){const w=84+r()*92,v=168+r()*44;c.fillStyle=`rgb(${v+8+r()*18},${v*.97},${v*.87})`;
+   c.beginPath();c.roundRect(x+4,y+4,w-8,h-8,14);c.fill();
+   for(let i=0;i<130;i++){c.fillStyle=r()>.5?`rgba(60,54,44,${r()*.2})`:`rgba(255,246,224,${r()*.13})`;
+    c.fillRect(x+6+r()*(w-12),y+6+r()*(h-12),2+r()*3,2+r()*3);}
+   c.fillStyle='rgba(255,240,210,.28)';c.fillRect(x+8,y+5,w-16,3);
+   c.fillStyle='rgba(30,26,20,.4)';c.fillRect(x+8,y+h-8,w-16,3);x+=w;}}
+ for(let i=0;i<900;i++){c.fillStyle=`rgba(${70+r()*40},${110+r()*50},60,${.25+r()*.4})`;
+  c.beginPath();c.arc(r()*512,r()*512,1+r()*2.6,0,7);c.fill();}},rx,ry);
+const grassTex=ctex(512,512,c=>{c.fillStyle='#6d7f45';c.fillRect(0,0,512,512);const r=rnd(41);
+ const P=['#5a7038','#7a8f4c','#93a45a','#a8a35e','#7d8a4a','#667a40','#b3a668'];
+ for(let i=0;i<260;i++){const x=r()*512,y=r()*512,rad=22+r()*88,g=c.createRadialGradient(x,y,2,x,y,rad);
+  const col=P[Math.floor(r()*P.length)];g.addColorStop(0,col+'cc');g.addColorStop(1,col+'00');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,rad,0,7);c.fill();}
+ for(let i=0;i<15000;i++){const g=88+r()*92;c.strokeStyle=`rgba(${g*.58},${g+30},${g*.46},.8)`;c.lineWidth=1.3;
+  const x=r()*512,y=r()*512;c.beginPath();c.moveTo(x,y);c.lineTo(x+(r()-.5)*6,y-4-r()*7);c.stroke();}
+ for(let i=0;i<130;i++){c.fillStyle=r()>.45?'rgba(246,196,214,.85)':'rgba(250,230,170,.8)';
+  c.beginPath();c.ellipse(r()*512,r()*512,2.4,1.5,r()*3,0,7);c.fill();}},26,26);
+const dirtTex=ctex(256,256,c=>{c.fillStyle='#a98a5f';c.fillRect(0,0,256,256);const r=rnd(67);
+ for(let i=0;i<90;i++){const x=r()*256,y=r()*256,rad=14+r()*46,g=c.createRadialGradient(x,y,2,x,y,rad);
+  const col=r()>.5?'#96754e':'#bfa071';g.addColorStop(0,col+'b0');g.addColorStop(1,col+'00');
+  c.fillStyle=g;c.beginPath();c.arc(x,y,rad,0,7);c.fill();}
+ for(let i=0;i<2600;i++){c.fillStyle=r()>.5?`rgba(90,66,40,${r()*.35})`:`rgba(232,210,170,${r()*.3})`;
+  c.fillRect(r()*256,r()*256,1.6+r()*2.6,1.6+r()*2.6);}
+ c.strokeStyle='rgba(110,82,50,.35)';c.lineWidth=7;
+ for(const x of[70,186]){c.beginPath();c.moveTo(x,0);c.bezierCurveTo(x+9,80,x-9,170,x,256);c.stroke();}},1,3);
+const sandTex=ctex(256,256,c=>{c.fillStyle='#cdb287';c.fillRect(0,0,256,256);const r=rnd(83);
+ for(let i=0;i<5200;i++){c.fillStyle=r()>.5?`rgba(160,128,84,${r()*.4})`:`rgba(244,228,192,${r()*.45})`;
+  c.fillRect(r()*256,r()*256,1.8,1.8);}
+ for(let i=0;i<26;i++){c.fillStyle=`rgba(150,118,78,${.1+r()*.16})`;
+  c.beginPath();c.ellipse(r()*256,r()*256,40+r()*70,5+r()*8,0,0,7);c.fill();}},6,6);
+const waterMap=ctex(512,512,c=>{const g=c.createLinearGradient(0,0,512,512);
+ g.addColorStop(0,'#4f8a84');g.addColorStop(.45,'#356e6e');g.addColorStop(1,'#234f55');
+ c.fillStyle=g;c.fillRect(0,0,512,512);const r=rnd(53);
+ for(let i=0;i<120;i++){const x=r()*512,y=r()*512,rad=26+r()*90,rg=c.createRadialGradient(x,y,2,x,y,rad);
+  const col=r()>.5?'#5f9a84':'#1e454e';rg.addColorStop(0,col+'55');rg.addColorStop(1,col+'00');
+  c.fillStyle=rg;c.beginPath();c.arc(x,y,rad,0,7);c.fill();}
+ for(let i=0;i<340;i++){c.strokeStyle=`rgba(255,${205+Math.floor(r()*40)},160,${.12+r()*.42})`;
+  c.lineWidth=1+r()*2;const x=r()*512,y=r()*512,len=10+r()*54;
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+len/2,y-3,x+len,y);c.stroke();}},3,3);
+const glowTex=ctex(128,128,c=>{const g=c.createRadialGradient(64,64,2,64,64,62);
+ g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.55,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');
+ c.fillStyle=g;c.fillRect(0,0,128,128);});
+const envT=ctex(512,256,c=>{const g=c.createLinearGradient(0,0,0,256);
+ g.addColorStop(0,'#7fa8cc');g.addColorStop(.42,'#d9c9a8');g.addColorStop(.55,'#f7b978');
+ g.addColorStop(.62,'#8a6a4e');g.addColorStop(1,'#4c5a3c');c.fillStyle=g;c.fillRect(0,0,512,256);
+ const s=c.createRadialGradient(128,128,2,128,128,70);s.addColorStop(0,'rgba(255,240,200,1)');
+ s.addColorStop(.25,'rgba(255,190,110,.85)');s.addColorStop(1,'rgba(255,160,80,0)');
+ c.fillStyle=s;c.fillRect(0,0,512,256);});
+envT.mapping=THREE.EquirectangularReflectionMapping;
+scene.environment=new THREE.PMREMGenerator(ren).fromEquirectangular(envT).texture;
+// 天空穹頂與夕陽
+const sky=new THREE.Mesh(new THREE.SphereGeometry(280,24,16),new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,
+ map:ctex(64,512,c=>{const g=c.createLinearGradient(0,0,0,512);g.addColorStop(0,'#7fb2d9');
+  g.addColorStop(.42,'#c9d9e8');g.addColorStop(.72,'#f6cf9e');g.addColorStop(1,'#f2a97e');
+  c.fillStyle=g;c.fillRect(0,0,64,512);})}));
+scene.add(sky);
+const sunDisc=new THREE.Mesh(new THREE.CircleGeometry(11,32),
+ new THREE.MeshBasicMaterial({color:0xffd9a0,fog:false,transparent:true,opacity:.95}));
+sunDisc.position.set(-105,26,-185);sunDisc.lookAt(0,4,0);scene.add(sunDisc);
+// 光影：夕陽低角度長陰影＋燈籠點光
+scene.add(new THREE.HemisphereLight(0xffe3bc,0x5d6b42,1.05));
+const sun=new THREE.DirectionalLight(0xffb066,3.1);sun.position.set(-72,32,36);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;
+sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.0004;sun.shadow.normalBias=.08;
+scene.add(sun);scene.add(sun.target);
+const fill=new THREE.DirectionalLight(0xa8c4e8,.42);fill.position.set(48,30,-26);scene.add(fill);
+const lanternLights=[];
+for(const[x,y,z,b]of[[0,9,-10,34],[18,8,2,26],[34,8,-6,22],[-34,8,-4,20],[0,10,42,26]]){
+ const l=new THREE.PointLight(0xff9d4d,b,42,1.9);l.position.set(x,y,z);scene.add(l);
+ lanternLights.push({l,b,ph:Math.random()*6.28});}
+// 地形：城內平坦、城外緩丘、頂點色草斑
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+const noise2=(x,z)=>Math.sin(x*.16+z*.1)*.5+Math.sin(x*.055-z*.135+1.7)*.35+Math.sin((x+z)*.26)*.15;
+const terrGeo=new THREE.PlaneGeometry(340,340,110,110);terrGeo.rotateX(-Math.PI/2);
+{const pos=terrGeo.attributes.position,colors=new Float32Array(pos.count*3);
+ const cA=new THREE.Color('#ffffff'),cB=new THREE.Color('#cfe0ae'),cC=new THREE.Color('#e6d9a8'),tc=new THREE.Color();
+ for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),d=Math.hypot(x,z);
+  pos.setY(i,smooth(64,125,d)*(5+(noise2(x,z)+1)*5.5)+smooth(95,160,d)*9-.05);
+  const n=noise2(x*1.6,z*1.6)*.5+.5;tc.copy(cA).lerp(n>.55?cC:cB,Math.abs(n-.5)*1.5);
+  colors[i*3]=tc.r;colors[i*3+1]=tc.g;colors[i*3+2]=tc.b;}
+ terrGeo.setAttribute('color',new THREE.BufferAttribute(colors,3));terrGeo.computeVertexNormals();}
+const terrain=new THREE.Mesh(terrGeo,new THREE.MeshStandardMaterial({map:grassTex,vertexColors:true,roughness:1}));
+terrain.receiveShadow=true;scene.add(terrain);
+// 分區地色
+for(const[x,z,w,d,col,op]of[[0,-22,86,52,'#e8d3a0',.2],[40,0,40,66,'#f0c096',.17],
+ [-38,0,40,66,'#8fbc7a',.16],[16,38,66,30,'#e6c491',.18],[-28,32,48,30,'#a8c48c',.14]]){
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial(
+  {map:glowTex,color:col,transparent:true,opacity:op,depthWrite:false}));
+ m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);m.renderOrder=1;scene.add(m);}
+// 道路：石板主街＋夯土支路＋環湖路
+const stoneMat=(w,d)=>{const t=stoneTex(Math.max(1,w/7),Math.max(1,d/7));
+ return new THREE.MeshStandardMaterial({map:t,bumpMap:t,bumpScale:.6,roughness:.94,
+  polygonOffset:true,polygonOffsetFactor:-2});};
+const dirtMat=new THREE.MeshStandardMaterial({map:dirtTex,roughness:1,polygonOffset:true,polygonOffsetFactor:-1});
+function street(x,z,w,d,rot=0){const g=new THREE.Group();g.position.set(x,.06,z);g.rotation.y=rot;
+ const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),stoneMat(w,d));
+ p.rotation.x=-Math.PI/2;p.receiveShadow=true;p.renderOrder=2;g.add(p);
+ const curbMat=new THREE.MeshStandardMaterial({color:0x7d7466,roughness:.95});
+ const horiz=w>=d,long=Math.max(w,d);
+ for(const side of[-1,1]){const curb=new THREE.Mesh(
+   new THREE.BoxGeometry(horiz?long:.45,.18,horiz?.45:long),curbMat);
+  curb.position.set(horiz?0:side*w/2,.04,horiz?side*d/2:0);curb.receiveShadow=true;g.add(curb);}
+ scene.add(g);}
+street(0,6,11,104);street(0,-8,98,11);street(0,38,72,9);street(-30,12,9,72);street(33,10,9,76);
+function ribbon(pts,width,mat,y){const verts=[],uvs=[],idx=[];let dist=0;
+ pts.forEach(([x,z],i)=>{const[px,pz]=pts[Math.max(0,i-1)],[nx,nz]=pts[Math.min(pts.length-1,i+1)];
+  let dx=nx-px,dz=nz-pz;const len=Math.hypot(dx,dz)||1;dx/=len;dz/=len;
+  if(i>0)dist+=Math.hypot(x-pts[i-1][0],z-pts[i-1][1]);
+  verts.push(x-dz*width/2,y,z+dx*width/2,x+dz*width/2,y,z-dx*width/2);
+  uvs.push(0,dist/7,1,dist/7);
+  if(i>0){const a=(i-1)*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}});
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+ geo.setIndex(idx);geo.computeVertexNormals();
+ const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;m.renderOrder=2;scene.add(m);return m;}
+const ringPts=[];for(let i=0;i<=56;i++){const a=i/56*Math.PI*2;
+ ringPts.push([4+Math.cos(a)*21,9+Math.sin(a)*15.5]);}
+ribbon(ringPts,4.6,dirtMat,.045);
+ribbon([[-22,-26],[-8,-12],[0,-8]],4,dirtMat,.04);ribbon([[18,-28],[8,-14],[2,-8]],4,dirtMat,.04);
+ribbon([[-38,-12],[-30,-8]],4,dirtMat,.04);ribbon([[38,-24],[33,-10]],4,dirtMat,.04);
+ribbon([[-28,26],[-14,34],[0,38]],4,dirtMat,.04);ribbon([[28,26],[16,34],[4,38]],4,dirtMat,.04);
+// 水系：不規則湖岸＋沙岸＋石圈＋反射＋落瓣＋溪流
+const waterMat=new THREE.MeshStandardMaterial({map:waterMap,bumpMap:waterMap,bumpScale:.35,
+ transparent:true,opacity:.94,roughness:.08,metalness:.55,envMapIntensity:1.5});
+const sandMat=new THREE.MeshStandardMaterial({map:sandTex,roughness:1,polygonOffset:true,polygonOffsetFactor:-1});
+function blob(rx,rz,seed){const shape=new THREE.Shape(),r=rnd(seed);
+ const wob=Array.from({length:9},()=>.9+r()*.2);
+ for(let i=0;i<=48;i++){const a=i/48*Math.PI*2;
+  const w=wob[Math.floor(i/48*8)%9]*.6+wob[Math.floor(i/48*8+1)%9]*.4;
+  const x=Math.cos(a)*rx*w,y=Math.sin(a)*rz*w;
+  if(i===0)shape.moveTo(x,y);else shape.lineTo(x,y);}
+ return new THREE.ShapeGeometry(shape,24);}
+function lake(cx,cz,rx,rz,seed){
+ const shore=new THREE.Mesh(blob(rx*1.1,rz*1.12,seed),sandMat);
+ shore.rotation.x=-Math.PI/2;shore.position.set(cx,.05,cz);shore.receiveShadow=true;shore.renderOrder=2;scene.add(shore);
+ const deep=new THREE.Mesh(blob(rx*.94,rz*.94,seed+1),new THREE.MeshStandardMaterial({color:0x1f4c5e,roughness:.4}));
+ deep.rotation.x=-Math.PI/2;deep.position.set(cx,.08,cz);deep.renderOrder=3;scene.add(deep);
+ const surf=new THREE.Mesh(blob(rx,rz,seed),waterMat);
+ surf.rotation.x=-Math.PI/2;surf.position.set(cx,.12,cz);surf.receiveShadow=true;surf.renderOrder=4;scene.add(surf);}
+lake(4,9,17,12,307);
+const streamPts=[];for(let x=-78;x<=78;x+=6)streamPts.push([x,9+Math.sin(x*.04)*2.2]);
+ribbon(streamPts,13,sandMat,.045);ribbon(streamPts,9.5,waterMat,.1);
+const dummy=new THREE.Object3D(),rr=rnd(307);
+const shoreRocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.85,0),
+ new THREE.MeshStandardMaterial({roughness:.95,flatShading:true}),190);
+{let n=0;const col=new THREE.Color();
+ const put=(x,z,s)=>{if(n>=190||(Math.abs(x-2)<5&&z>-2&&z<20))return;
+  dummy.position.set(x,.2+rr()*.25,z);dummy.rotation.set(rr()*3,rr()*3,rr()*3);
+  dummy.scale.set(s*(.8+rr()*.8),s*(.5+rr()*.55),s*(.8+rr()*.7));dummy.updateMatrix();
+  shoreRocks.setMatrixAt(n,dummy.matrix);
+  shoreRocks.setColorAt(n,col.setHSL(.09,.08+rr()*.1,.42+rr()*.22));n++;};
+ for(let i=0;i<110;i++){const a=i/110*Math.PI*2+rr()*.05;
+  put(4+Math.cos(a)*(17.8+rr()*1.4),9+Math.sin(a)*(12.8+rr()*1.2),.8+rr()*1.1);}
+ for(let i=0;i<80;i++){const x=-64+rr()*128;put(x,9+Math.sin(x*.04)*2.2+(rr()>.5?5.4:-5.4)+(rr()-.5),.6+rr()*.9);}
+ shoreRocks.count=n;}
+shoreRocks.castShadow=true;shoreRocks.receiveShadow=true;scene.add(shoreRocks);
+const petalGeo=new THREE.CircleGeometry(.3,8);petalGeo.rotateX(-Math.PI/2);
+const waterPetals=new THREE.InstancedMesh(petalGeo,new THREE.MeshStandardMaterial(
+ {color:0xf6c3d4,roughness:.7,transparent:true,opacity:.92}),170);
+{const col=new THREE.Color();
+ for(let i=0;i<170;i++){const a=rr()*Math.PI*2,rad=Math.sqrt(rr());
+  dummy.position.set(Math.cos(a)*rad*15,0,Math.sin(a)*rad*10.4);
+  dummy.rotation.set(0,rr()*3,0);const s=.7+rr()*1.1;dummy.scale.set(s,1,s*.72);dummy.updateMatrix();
+  waterPetals.setMatrixAt(i,dummy.matrix);
+  waterPetals.setColorAt(i,col.setHSL(.95,.45+rr()*.3,.78+rr()*.14));}}
+waterPetals.position.set(4,.17,9);waterPetals.renderOrder=5;scene.add(waterPetals);
+const streakMat=new THREE.MeshBasicMaterial({map:glowTex,color:0xffab5e,transparent:true,
+ opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending});
+const streak=new THREE.Mesh(new THREE.PlaneGeometry(34,7),streakMat);
+streak.rotation.x=-Math.PI/2;streak.rotation.z=.42;streak.position.set(1,.18,8);streak.renderOrder=5;scene.add(streak);
+for(const[x,z,w,d,op]of[[17,5,11,6,.3],[2,9,13,7,.22],[-2,14,12,7,.24],[13,15,7,4.5,.2]]){
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:glowTex,
+  color:0xff9d4d,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));
+ m.rotation.x=-Math.PI/2;m.position.set(x,.175,z);m.renderOrder=5;scene.add(m);}
+const reeds=new THREE.InstancedMesh(new THREE.CylinderGeometry(.035,.07,2.6,5),
+ new THREE.MeshStandardMaterial({color:0x5d8a4e,roughness:.9}),130);
+{let n=0;const col=new THREE.Color();
+ for(let i=0;i<130;i++){const onLake=i<62,a=rr()*Math.PI*2;
+  const x=onLake?4+Math.cos(a)*(16.6+rr()):-56+rr()*112;
+  const z=onLake?9+Math.sin(a)*(11.7+rr()):9+Math.sin(x*.04)*2.2+(rr()>.5?4.7:-4.7);
+  if(Math.abs(x-2)<5&&z>-2&&z<20)continue;
+  dummy.position.set(x,1.1,z);dummy.rotation.set((rr()-.5)*.24,0,(rr()-.5)*.24);
+  dummy.scale.set(1,.75+rr()*.8,1);dummy.updateMatrix();reeds.setMatrixAt(n,dummy.matrix);
+  reeds.setColorAt(n,col.setHSL(.29,.38,.3+rr()*.16));n++;}
+ reeds.count=n;}
+scene.add(reeds);
+// 城牆（石紋＋牆帽）
+const wallMat=new THREE.MeshStandardMaterial({map:stoneTex(18,1),roughness:.95});
+const capMat=new THREE.MeshStandardMaterial({color:0x5a4a3a,roughness:.9});
+for(let i=0;i<4;i++){const a=i*Math.PI/2,g=new THREE.Group();
+ const w=new THREE.Mesh(new THREE.BoxGeometry(112,5,2.6),wallMat);w.castShadow=true;w.receiveShadow=true;g.add(w);
+ const cap=new THREE.Mesh(new THREE.BoxGeometry(112.5,1,3.4),capMat);cap.position.y=2.9;cap.castShadow=true;g.add(cap);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(112.5,1,3.6),wallMat);base.position.y=-2.2;base.receiveShadow=true;g.add(base);
+ g.position.set(Math.sin(a)*56,2.5,Math.cos(a)*56);g.rotation.y=a;scene.add(g);}
+// 資產：名稱, x, z, 目標寬, rotY（座標收縮 0.84 提高密度）
 const A=[['mansion',-26,-34,24,0],['fairy-residence',22,-36,18,0],['courtyard',-48,-14,16,.4],['library-tower',-46,14,13,1.57],['workshop',-30,30,15,0],
 ['academy',34,30,16,3.14],['qiyuan',50,12,14,-1.57],['arena-platform',30,-14,16,-.5],['teahouse',46,-30,14,-.6],['cloth-shop',52,30,13,-1.57],
 ['market-stall',38,44,9,3.14],['city-gate',0,64,20,3.14],['water-pavilion',20,2,11,-.8],['stone-bridge',2,8,15,1.57],['painted-boat',-2,16,11,.5],
 ['guqin-pavilion',-20,8,10,.8],['bamboo',-38,-32,9,0],['bamboo',42,-44,9,1],['willow',-14,20,9,0],['willow',24,18,9,2],['pine',-56,-36,10,0],
 ['pine',56,-44,10,1],['peach-tree',-16,-18,9,0],['peach-tree',14,-22,9,1],['peach-tree',-34,44,9,2],['peach-tree',54,44,9,0],
 ['scholar-rock',-8,-8,6,0],['scholar-rock',30,10,6,1],['stone-lantern',-6,-26,3,0],['stone-lantern',8,26,3,0],['stone-lantern',-24,16,3,0],['stone-lantern',40,-6,3,0]];
+const PLINTH=new Set(['mansion','fairy-residence','courtyard','library-tower','workshop','academy','qiyuan',
+ 'arena-platform','teahouse','cloth-shop','market-stall','city-gate','water-pavilion','guqin-pavilion']);
+const shadowMat=new THREE.MeshBasicMaterial({map:glowTex,color:0x1a120a,transparent:true,opacity:.42,depthWrite:false});
+const glowMat=new THREE.SpriteMaterial({map:glowTex,color:0xffab52,transparent:true,opacity:.5,
+ depthWrite:false,blending:THREE.AdditiveBlending});
+const bulbMat=new THREE.MeshStandardMaterial({color:0xffb066,emissive:0xff8f3c,emissiveIntensity:1.5,roughness:.5});
+function groundBuilding(holder,footW,footD,name){
+ const shadow=new THREE.Mesh(new THREE.PlaneGeometry(footW*1.3,footD*1.3),shadowMat);
+ shadow.rotation.x=-Math.PI/2;shadow.position.y=.045;shadow.renderOrder=2;holder.add(shadow);
+ if(!PLINTH.has(name))return 0;
+ const apron=new THREE.Mesh(new THREE.PlaneGeometry(footW+9,footD+9),stoneMat(footW+9,footD+9));
+ apron.rotation.x=-Math.PI/2;apron.position.y=.03;apron.receiveShadow=true;apron.renderOrder=1;holder.add(apron);
+ const pm=stoneMat(footW,4);
+ const base=new THREE.Mesh(new THREE.BoxGeometry(footW+3.8,.4,footD+3.8),pm);
+ base.position.y=.2;base.castShadow=true;base.receiveShadow=true;holder.add(base);
+ const top=new THREE.Mesh(new THREE.BoxGeometry(footW+2.3,.48,footD+2.3),pm);
+ top.position.y=.6;top.castShadow=true;top.receiveShadow=true;holder.add(top);
+ for(let i=0;i<3;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(5.2-i*.7,.26,1),pm);
+  step.position.set(0,.72-i*.26,footD/2+1.7+i*.85);step.castShadow=true;step.receiveShadow=true;holder.add(step);}
+ for(const sx of[-1,1]){const bx=sx*Math.min(footW*.4,6.8),bz=footD/2+1.5;
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.42,14,12),bulbMat);
+  bulb.scale.y=1.22;bulb.position.set(bx,5.1,bz);holder.add(bulb);
+  const glow=new THREE.Sprite(glowMat);glow.scale.set(4.6,4.6,1);glow.position.set(bx,5.1,bz);
+  glow.renderOrder=6;holder.add(glow);}
+ return .84;}
 const cache={};let done=0;
 async function load(name){if(cache[name])return cache[name].clone(true);
  const t=await(await fetch('assets/'+name+'.b64')).text();const bin=atob(t.trim());const buf=new Uint8Array(bin.length);
  for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
  const url=URL.createObjectURL(new Blob([buf],{type:'model/gltf-binary'}));
  const g=await new GLTFLoader().loadAsync(url);cache[name]=g.scene;return g.scene.clone(true);}
-for(const[name,x,z,w,ry]of A){try{const o=await load(name);const box=new THREE.Box3().setFromObject(o);const s=box.getSize(new THREE.Vector3());
- const k=w/Math.max(s.x,s.z);o.scale.setScalar(k);const b2=new THREE.Box3().setFromObject(o);o.position.set(x,-b2.min.y,z);o.rotation.y=ry;
- o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});scene.add(o);}catch(e){console.warn(name,e);}
+const spots=[];
+for(const[name,x0,z0,w0,ry]of A){try{const o=await load(name);
+ const x=x0*.84,z=z0*.84,w=w0*.96;
+ const box=new THREE.Box3().setFromObject(o);const s=box.getSize(new THREE.Vector3());
+ const k=w/Math.max(s.x,s.z);o.scale.setScalar(k);
+ const holder=new THREE.Group();holder.position.set(x,0,z);holder.rotation.y=ry;
+ const lift=name==='painted-boat'?-.25:groundBuilding(holder,s.x*k,s.z*k,name);
+ const b2=new THREE.Box3().setFromObject(o);o.position.set(0,-b2.min.y+lift,0);
+ o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});
+ holder.add(o);scene.add(holder);
+ if(PLINTH.has(name))spots.push([x,z,Math.max(s.x,s.z)*k/2+2.5]);
+ }catch(e){console.warn(name,e);}
  document.getElementById('load').textContent='桃源城載入中… '+Math.round(++done/A.length*100)+'%';}
 document.getElementById('load').remove();
-// falling petals
-const pn=300,pos=new Float32Array(pn*3);for(let i=0;i<pn;i++){pos.set([(Math.random()-.5)*130,Math.random()*35,(Math.random()-.5)*130],i*3);}
+// 植被包覆：灌木環抱建築、草叢花點填交界（秋色混植）
+const inWater=(x,z)=>((x-4)/18.5)**2+((z-9)/13.5)**2<1||Math.abs(z-9-Math.sin(x*.04)*2.2)<6;
+const onStreet=(x,z)=>(Math.abs(x)<6.5&&z>-46&&z<58)||(Math.abs(z+8)<6.5&&Math.abs(x)<50)||
+ (Math.abs(z-38)<5.5&&Math.abs(x)<37)||(Math.abs(x+30)<5.5&&Math.abs(z-12)<37)||(Math.abs(x-33)<5.5&&Math.abs(z-10)<39);
+const shrubs=new THREE.InstancedMesh(new THREE.SphereGeometry(1.1,12,9),
+ new THREE.MeshStandardMaterial({roughness:.95,flatShading:true}),330);
+{let n=0;const col=new THREE.Color();
+ const put=(x,z,s)=>{if(n>=330||inWater(x,z))return;
+  dummy.position.set(x,.6*s,z);dummy.rotation.set(0,rr()*3.14,0);
+  dummy.scale.set(s*(.9+rr()*.7),s*(.55+rr()*.4),s*(.9+rr()*.7));dummy.updateMatrix();
+  shrubs.setMatrixAt(n,dummy.matrix);
+  shrubs.setColorAt(n,rr()>.68?col.setHSL(.09+rr()*.05,.52,.32+rr()*.14)
+   :col.setHSL(.26+rr()*.06,.42,.25+rr()*.15));n++;};
+ for(const[bx,bz,br]of spots)for(let i=0;i<13;i++){const a=i/13*Math.PI*2+rr()*.4;
+  put(bx+Math.cos(a)*(br+rr()*2.2),bz+Math.sin(a)*(br*.82+rr()*2.2),.85+rr()*.95);}
+ for(const[x,z]of ringPts)if(rr()>.45)put(x+(rr()-.5)*5,z+(rr()-.5)*5,.7+rr()*.8);
+ for(let i=0;i<90;i++){const x=-54+rr()*108,z=-40+rr()*88;if(!onStreet(x,z))put(x,z,.65+rr()*1.05);}
+ shrubs.count=n;}
+shrubs.castShadow=true;shrubs.receiveShadow=true;scene.add(shrubs);
+const tufts=new THREE.InstancedMesh(new THREE.ConeGeometry(.4,1.1,7),
+ new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),850);
+{let n=0;const col=new THREE.Color();
+ for(let i=0;i<2400&&n<850;i++){const x=-58+rr()*116,z=-42+rr()*92;
+  if(inWater(x,z)||onStreet(x,z))continue;
+  dummy.position.set(x,.45,z);dummy.rotation.set((rr()-.5)*.3,rr()*3,(rr()-.5)*.3);
+  const s=.7+rr()*1.15;dummy.scale.set(s,s*(.8+rr()*.7),s);dummy.updateMatrix();
+  tufts.setMatrixAt(n,dummy.matrix);
+  tufts.setColorAt(n,col.setHSL(.24+rr()*.07,.45,.28+rr()*.17));n++;}
+ tufts.count=n;}
+tufts.receiveShadow=true;scene.add(tufts);
+const flowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.18,8,7),
+ new THREE.MeshStandardMaterial({roughness:.7}),320);
+{let n=0;const col=new THREE.Color(),cols=['#f2a7c0','#f6d47e','#ffffff','#cdb4e8','#f28a8a'];
+ for(let i=0;i<900&&n<320&&spots.length;i++){const near=spots[Math.floor(rr()*spots.length)];
+  const a=rr()*Math.PI*2,rad=near[2]+rr()*4.8;
+  const x=near[0]+Math.cos(a)*rad,z=near[1]+Math.sin(a)*rad*.85;
+  if(inWater(x,z)||onStreet(x,z))continue;
+  dummy.position.set(x,.6+rr()*.45,z);dummy.rotation.set(0,0,0);
+  const s=.8+rr()*.9;dummy.scale.set(s,s,s);dummy.updateMatrix();
+  flowers.setMatrixAt(n,dummy.matrix);
+  flowers.setColorAt(n,col.set(cols[Math.floor(rr()*cols.length)]));n++;}
+ flowers.count=n;}
+scene.add(flowers);
+// 落花
+const pn=300,pos=new Float32Array(pn*3);for(let i=0;i<pn;i++){pos.set([(Math.random()-.5)*120,Math.random()*35,(Math.random()-.5)*120],i*3);}
 const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
 const petals=new THREE.Points(pg,new THREE.PointsMaterial({color:0xf6b8c9,size:.55,transparent:true,opacity:.85}));scene.add(petals);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
-ren.setAnimationLoop(t=>{petals.rotation.y=t*.00003;petals.position.y=-((t*.0012)%35)+17;ctl.update();ren.render(scene,cam);});
+ren.setAnimationLoop(t=>{petals.rotation.y=t*.00003;petals.position.y=-((t*.0012)%35)+17;
+ waterMap.offset.x=(t*.000012)%1;waterMap.offset.y=Math.sin(t*.0004)*.01;
+ waterPetals.rotation.y=t*.0000045+Math.sin(t*.00021)*.03;
+ streakMat.opacity=.4+Math.sin(t*.0016)*.07;
+ for(const ll of lanternLights)ll.l.intensity=ll.b+Math.sin(t*.005+ll.ph)*ll.b*.14;
+ ctl.update();ren.render(scene,cam);});
 </script></body></html>
