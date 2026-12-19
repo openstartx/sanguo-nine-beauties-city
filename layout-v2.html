@@ -430,7 +430,7 @@ const inFarm=(x,z)=>FARMS.some(([fx,fz,fw,fd])=>Math.abs(x-fx)<fw/2+2&&Math.abs(
  const cliffGeo=new THREE.IcosahedronGeometry(1,2);
  {const pa=cliffGeo.attributes.position,cr0=rnd(4242),v=new THREE.Vector3();
   for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);
-   const k=1+Math.sin(v.x*4.1+v.y*2.3)*.12+Math.cos(v.z*3.7-v.y*1.9)*.1+(cr0()-.5)*.05;
+   const k=1+Math.sin(v.x*4.1+v.y*2.3)*.12+Math.cos(v.z*3.7-v.y*1.9)*.1;
    v.multiplyScalar(k);if(v.y<-.25)v.y=-.25+(v.y+.25)*.35;pa.setXYZ(i,v.x,v.y,v.z);}
   cliffGeo.computeVertexNormals();}
  const cliffs=new THREE.InstancedMesh(cliffGeo,
@@ -439,7 +439,7 @@ const inFarm=(x,z)=>FARMS.some(([fx,fz,fw,fd])=>Math.abs(x-fx)<fw/2+2&&Math.abs(
   const put=(x,z,big=1)=>{if(m>=72)return;
    dummy.position.set(x,3.4+cr()*4.6,z);dummy.rotation.set(cr()*.6,cr()*3,cr()*.6);
    dummy.scale.set((5.4+cr()*5.4)*big,(7.6+cr()*9.6)*big,(5+cr()*4.6)*big);dummy.updateMatrix();
-   cliffs.setMatrixAt(m,dummy.matrix);cliffs.setColorAt(m,col.set(cr()>.5?'#7d8b84':'#93a29a').offsetHSL(0,0,(cr()-.5)*.08));m++;};
+   cliffs.setMatrixAt(m,dummy.matrix);cliffs.setColorAt(m,col.set(cr()>.5?'#b9c4b6':'#c7d2c2').offsetHSL(0,0,(cr()-.5)*.03));m++;};
   for(let z=-46;z<=42;z+=6.5)put(-70-cr()*6,z+(cr()-.5)*4);
   for(let x=-58;x<=54;x+=7)put(x+(cr()-.5)*4,-62-cr()*6);
   for(let z=-38;z<=12;z+=7.5)put(72+cr()*6,z+(cr()-.5)*4);
