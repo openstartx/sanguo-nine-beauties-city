@@ -7,11 +7,11 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `layout-v2.html` | 第一層 V2 佈局：地形、水系、道路、建築擺放 |
-| `layout-v2-art.html` | 美術版：讀取 `layout-v2.html` 後套用美術規格（色板、卡通光影、描邊） |
+| `index.html` | 唯一主線：第一層 V2 佈局＋美術統一規格 V1（地形、水系、道路、建築擺放、色板、卡通光影） |
 | `taoyuan_plots.json` | 13 塊地的座標（公尺，北為 -Z，中央廣場圓心為原點） |
 
-不要改：`index.html`（舊版城景）、`assets/`（Meshy 素材）、`design/`（設計文件，只有監製能改）。
+不要改：`assets/`（Meshy 素材）、`design/`（設計文件，只有監製能改）。
+舊版本（舊城景、V2 測試頁、美術版）已封存在 `archive/before-cleanup-2026-12-19` 分支，不要再改。
 
 ## 規則
 
@@ -32,7 +32,7 @@
 python3 -m http.server 8000
 ```
 
-然後開 `http://localhost:8000/layout-v2-art.html`。直接雙擊 HTML 檔打不開，因為瀏覽器會擋本機檔案讀取。
+然後開 `http://localhost:8000/`。直接雙擊 HTML 檔打不開，因為瀏覽器會擋本機檔案讀取。
 
 ## 開 PR
 
