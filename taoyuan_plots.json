@@ -1,0 +1,201 @@
+{
+  "map": {
+    "name": "江東・九美桃源城 第一層 V2",
+    "image": "taoyuan_layer1_v2.png",
+    "imageWidth": 1536,
+    "imageHeight": 1024,
+    "layout": "6 座九美特色宅＋7 處公共設施；AI 訓練場所，不設玩家居所",
+    "unit": "meter",
+    "axes": "北 = -Z，南 = +Z，東 = +X，西 = -X（同總規劃 V1.0）",
+    "origin": {
+      "px": 715,
+      "py": 450,
+      "note": "中央廣場圓心 = 世界座標 (0, 0)"
+    },
+    "metersPerPixel": 0.075,
+    "zScale": 1.6,
+    "note": "x/z 為 layout-v2.html 實際採用座標（北側三座公共設施外推、茶樓與甄宓為配合湖面微調）；px/py 為原生圖位置。"
+  },
+  "plots": [
+    {
+      "id": 1,
+      "key": "huang_yueying",
+      "type": "featured_residence",
+      "building": "機關工坊",
+      "owner": "黃月英",
+      "px": 670,
+      "py": 130,
+      "x": -3,
+      "z": -40,
+      "size": "L",
+      "terrain": "北側大地，瀑布水潭東側"
+    },
+    {
+      "id": 2,
+      "key": "library",
+      "type": "public",
+      "building": "藏書樓",
+      "host": "辛憲英",
+      "px": 600,
+      "py": 250,
+      "x": -11,
+      "z": -25,
+      "size": "M",
+      "terrain": "瀑布與廣場之間（西）"
+    },
+    {
+      "id": 3,
+      "key": "chess_hall",
+      "type": "public",
+      "building": "棋院",
+      "host": "張春華",
+      "px": 800,
+      "py": 250,
+      "x": 11,
+      "z": -25,
+      "size": "M",
+      "terrain": "瀑布與廣場之間（東）"
+    },
+    {
+      "id": 4,
+      "key": "cai_wenji",
+      "type": "featured_residence",
+      "building": "琴閣",
+      "owner": "蔡文姬",
+      "px": 190,
+      "py": 385,
+      "x": -39.4,
+      "z": -7.8,
+      "size": "L",
+      "terrain": "竹林空地"
+    },
+    {
+      "id": 5,
+      "key": "academy",
+      "type": "public",
+      "building": "學宮",
+      "host": null,
+      "px": 480,
+      "py": 440,
+      "x": -17.6,
+      "z": -1.2,
+      "size": "M",
+      "terrain": "竹林與廣場之間"
+    },
+    {
+      "id": 6,
+      "key": "da_qiao",
+      "type": "featured_residence",
+      "building": "鳳凰水榭",
+      "owner": "大喬",
+      "px": 940,
+      "py": 440,
+      "x": 16.9,
+      "z": -1.2,
+      "size": "L",
+      "terrain": "湖西岸"
+    },
+    {
+      "id": 7,
+      "key": "teahouse",
+      "type": "public",
+      "building": "茶樓",
+      "host": null,
+      "px": 1430,
+      "py": 410,
+      "x": 47,
+      "z": -14,
+      "size": "M",
+      "terrain": "湖東岸"
+    },
+    {
+      "id": 8,
+      "key": "zhen_mi",
+      "type": "featured_residence",
+      "building": "洛水仙居",
+      "owner": "甄宓",
+      "px": 1250,
+      "py": 520,
+      "x": 38,
+      "z": 12,
+      "size": "L",
+      "terrain": "湖心島"
+    },
+    {
+      "id": 9,
+      "key": "xiao_qiao",
+      "type": "featured_residence",
+      "building": "桃花庭院",
+      "owner": "小喬",
+      "px": 1290,
+      "py": 120,
+      "x": 43,
+      "z": -40,
+      "size": "L",
+      "terrain": "桃林坡頂"
+    },
+    {
+      "id": 10,
+      "key": "arena",
+      "type": "public",
+      "building": "演武場",
+      "host": "孫尚香",
+      "px": 420,
+      "py": 680,
+      "x": -22,
+      "z": 27.6,
+      "size": "XL",
+      "terrain": "南側草原大平地"
+    },
+    {
+      "id": 11,
+      "key": "council_hall",
+      "type": "public",
+      "building": "議事廳",
+      "host": null,
+      "px": 715,
+      "py": 340,
+      "x": 0,
+      "z": -13,
+      "size": "M",
+      "terrain": "廣場北緣"
+    },
+    {
+      "id": 12,
+      "key": "wang_yi",
+      "type": "featured_residence",
+      "building": "將軍府",
+      "owner": "王異",
+      "px": 1010,
+      "py": 740,
+      "x": 22,
+      "z": 34.8,
+      "size": "L",
+      "terrain": "南水門旁"
+    },
+    {
+      "id": 13,
+      "key": "market",
+      "type": "public",
+      "building": "市集",
+      "host": null,
+      "px": 720,
+      "py": 720,
+      "x": 0,
+      "z": 32,
+      "size": "M",
+      "terrain": "南城門內"
+    }
+  ],
+  "sizes": {
+    "M": {
+      "radius": 4.5
+    },
+    "L": {
+      "radius": 7
+    },
+    "XL": {
+      "radius": 10
+    }
+  }
+}
