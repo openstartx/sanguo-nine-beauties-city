@@ -11,7 +11,7 @@ import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFL
 // 植被包覆、ACES 色調、夕陽低角度長陰影、燈籠點光。不新增建築、不生成新素材。
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xf0c49a,95,240);
 const cam=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,600);cam.position.set(0,58,82);
-const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,2));
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);ren.setPixelRatio(Math.min(devicePixelRatio,1.5));
 ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
 ren.outputColorSpace=THREE.SRGBColorSpace;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.18;
 document.body.appendChild(ren.domElement);
@@ -313,6 +313,81 @@ const flowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.18,8,7),
   flowers.setColorAt(n,col.set(cols[Math.floor(rr()*cols.length)]));n++;}
  flowers.count=n;}
 scene.add(flowers);
+
+// 地板層地圖規劃：城內石板街區地坪／城外樹林山壁瀑布／農田空地分區（地板先行）
+const farmTex=ctex(256,256,c=>{c.fillStyle='#7a5c38';c.fillRect(0,0,256,256);const r=rnd(97);
+ for(let row=0;row<8;row++){const y=row*32;c.fillStyle=row%2?'#6d5233':'#86663f';c.fillRect(0,y,256,30);
+  for(let x=6;x<256;x+=14){const g=110+r()*70;
+   c.strokeStyle=`rgba(${g*.62},${g+24},${g*.42},.95)`;c.lineWidth=2.4;
+   c.beginPath();c.moveTo(x,y+24);c.lineTo(x+(r()-.5)*6,y+6+r()*6);c.stroke();}}},2,2);
+{const cfTex=stoneTex(26,14);
+ const cityFloor=new THREE.Mesh(new THREE.PlaneGeometry(96,50),
+  new THREE.MeshStandardMaterial({map:cfTex,roughness:.94,polygonOffset:true,polygonOffsetFactor:-1}));
+ cityFloor.rotation.x=-Math.PI/2;cityFloor.position.set(0,.025,-8);
+ cityFloor.receiveShadow=true;cityFloor.renderOrder=1;scene.add(cityFloor);
+ const edgeMat=new THREE.MeshStandardMaterial({color:0x6f6353,roughness:.95});
+ for(const[x,z,w,d]of[[0,-33.2,96.6,.7],[0,17.2,96.6,.7],[-48.2,-8,.7,50.6],[48.2,-8,.7,50.6]]){
+  const e=new THREE.Mesh(new THREE.BoxGeometry(w,.32,d),edgeMat);
+  e.position.set(x,.12,z);e.receiveShadow=true;scene.add(e);}
+ street(-18,-8,4.5,46);street(16,-8,4.5,46);
+ const farmMat=tint=>new THREE.MeshStandardMaterial({map:farmTex,color:tint,roughness:1,
+  polygonOffset:true,polygonOffsetFactor:-1});
+ for(const[fx,fz,fw,fd,tint]of[[-52,36,17,11,'#ffffff'],[-52,23,17,9,'#e8d9a8'],
+   [52,36,16,11,'#f0e2b0'],[52,-36,16,10,'#dfe8c0'],[-52,-36,17,10,'#ffffff']]){
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(fw,fd),farmMat(tint));
+  f.rotation.x=-Math.PI/2;f.position.set(fx,.03,fz);f.receiveShadow=true;f.renderOrder=1;scene.add(f);
+  for(const[ex,ez,ew,ed]of[[fx,fz-fd/2,fw+.6,.6],[fx,fz+fd/2,fw+.6,.6],[fx-fw/2,fz,.6,fd],[fx+fw/2,fz,.6,fd]]){
+   const b=new THREE.Mesh(new THREE.BoxGeometry(ew,.28,ed),dirtMat);
+   b.position.set(ex,.1,ez);b.receiveShadow=true;scene.add(b);}}
+ for(const[px,pz]of[[52,-14],[-52,7],[52,23]]){
+  const plot=new THREE.Mesh(new THREE.PlaneGeometry(13,13),dirtMat);
+  plot.rotation.x=-Math.PI/2;plot.position.set(px,.03,pz);plot.receiveShadow=true;plot.renderOrder=1;scene.add(plot);}
+ const forestN=190;
+ const canopies=new THREE.InstancedMesh(new THREE.SphereGeometry(2.4,10,8),
+  new THREE.MeshStandardMaterial({roughness:.95,flatShading:true}),forestN);
+ const trunks=new THREE.InstancedMesh(new THREE.CylinderGeometry(.23,.42,3.6,6),
+  new THREE.MeshStandardMaterial({color:0x5a4030,roughness:.95}),forestN);
+ {let n=0;const col=new THREE.Color(),fr=rnd(733);
+  for(let i=0;i<900&&n<forestN;i++){const a=fr()*Math.PI*2,rad=62+fr()*34;
+   const x=Math.cos(a)*rad,z=4+Math.sin(a)*rad*.86;
+   if(Math.abs(x)<10&&z>28)continue;
+   if(Math.abs(z-9-Math.sin(x*.04)*2.2)<9&&x>-62)continue;
+   if(inWater(x,z))continue;
+   const sc=.9+fr()*1.5;
+   dummy.position.set(x,3.2*sc,z);dummy.rotation.set(0,fr()*3,0);
+   dummy.scale.set(sc,sc*(.78+fr()*.4),sc);dummy.updateMatrix();
+   canopies.setMatrixAt(n,dummy.matrix);
+   canopies.setColorAt(n,fr()>.42?col.setHSL(.08+fr()*.06,.55,.3+fr()*.16)
+    :col.setHSL(.26+fr()*.06,.42,.24+fr()*.14));
+   dummy.position.set(x,1.7*sc,z);dummy.scale.set(sc,sc,sc);dummy.updateMatrix();
+   trunks.setMatrixAt(n,dummy.matrix);n++;}
+  canopies.count=n;trunks.count=n;}
+ canopies.receiveShadow=true;scene.add(canopies);scene.add(trunks);
+ const cliffs=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1,0),
+  new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),64);
+ {let n=0;const col=new THREE.Color(),cr=rnd(911);
+  const put=(x,z)=>{if(n>=64)return;
+   dummy.position.set(x,3.4+cr()*4.6,z);dummy.rotation.set(cr()*.6,cr()*3,cr()*.6);
+   dummy.scale.set(5.4+cr()*5.4,7.6+cr()*9.6,5+cr()*4.6);dummy.updateMatrix();
+   cliffs.setMatrixAt(n,dummy.matrix);
+   cliffs.setColorAt(n,col.setHSL(.09,.07+cr()*.08,.4+cr()*.2));n++;};
+  for(let z=-46;z<=42;z+=6.5)put(-70-cr()*6,z+(cr()-.5)*4);
+  for(let x=-58;x<=54;x+=7)put(x+(cr()-.5)*4,-58-cr()*6);
+  for(let z=-38;z<=12;z+=7.5)put(72+cr()*6,z+(cr()-.5)*4);
+  cliffs.count=n;}
+ cliffs.receiveShadow=true;scene.add(cliffs);
+ const fallsTex=ctex(128,256,c=>{c.fillStyle='rgba(190,225,235,.55)';c.fillRect(0,0,128,256);
+  const r=rnd(17);for(let i=0;i<90;i++){c.strokeStyle=`rgba(255,255,255,${.35+r()*.5})`;
+   c.lineWidth=1+r()*2.6;const x=r()*128;c.beginPath();c.moveTo(x,0);
+   c.lineTo(x+(r()-.5)*8,256);c.stroke();}},1,2);
+ const falls=new THREE.Mesh(new THREE.PlaneGeometry(7.5,13),
+  new THREE.MeshBasicMaterial({map:fallsTex,transparent:true,opacity:.82,depthWrite:false,side:THREE.DoubleSide}));
+ falls.position.set(-62,6.4,9);falls.rotation.y=Math.PI/2;falls.renderOrder=6;scene.add(falls);
+ window.__fallsTex=fallsTex;
+ const foam=new THREE.Mesh(new THREE.CircleGeometry(4.8,24),new THREE.MeshBasicMaterial(
+  {map:glowTex,color:0xeaf6f8,transparent:true,opacity:.75,depthWrite:false}));
+ foam.rotation.x=-Math.PI/2;foam.position.set(-60,.2,9);foam.renderOrder=5;scene.add(foam);}
+
 // 落花
 const pn=300,pos=new Float32Array(pn*3);for(let i=0;i<pn;i++){pos.set([(Math.random()-.5)*120,Math.random()*35,(Math.random()-.5)*120],i*3);}
 const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -322,6 +397,7 @@ ren.setAnimationLoop(t=>{petals.rotation.y=t*.00003;petals.position.y=-((t*.0012
  waterMap.offset.x=(t*.000012)%1;waterMap.offset.y=Math.sin(t*.0004)*.01;
  waterPetals.rotation.y=t*.0000045+Math.sin(t*.00021)*.03;
  streakMat.opacity=.4+Math.sin(t*.0016)*.07;
+ if(window.__fallsTex)window.__fallsTex.offset.y=-(t*.00045)%1;
  for(const ll of lanternLights)ll.l.intensity=ll.b+Math.sin(t*.005+ll.ph)*ll.b*.14;
  ctl.update();ren.render(scene,cam);});
 </script></body></html>
