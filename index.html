@@ -451,28 +451,35 @@ const inSpot=(x,z,pad=0)=>spots.some(([bx,bz,br])=>Math.hypot(x-bx,z-bz)<br+pad)
   leaves.setMatrixAt(n,dummy.matrix);leaves.setColorAt(n,col.set(fr()>.45?'#5f8a6e':'#86a882').offsetHSL((fr()-.5)*.02,0,(fr()-.5)*.07));n++;}
  stalks.count=n;leaves.count=n;stalks.castShadow=true;scene.add(stalks);scene.add(leaves);}
 // 灌木、草叢、花點
-const shrubs=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.85,0),
- new THREE.MeshStandardMaterial({roughness:.95,flatShading:true}),330);
-{let n=0;const col=new THREE.Color();
- const put=(x,z,s)=>{if(n>=110||inWater(x,z)||onStreet(x,z)||rr()<.45)return;
-  dummy.position.set(x,.6*s,z);dummy.rotation.set(0,rr()*3.14,0);
-  dummy.scale.set(s*(.9+rr()*.7),s*(.55+rr()*.4),s*(.9+rr()*.7));dummy.updateMatrix();
-  shrubs.setMatrixAt(n,dummy.matrix);
-  shrubs.setColorAt(n,rr()>.85?col.set('#e6b0be'):col.setHSL(.28+rr()*.06,.28,.36+rr()*.1));n++;};
+// 第4輪：灌木改成 3 團圓葉叢（深綠＋少量花叢），草叢改細長深綠，不再是淡色多邊形
+const bushGeo=new THREE.IcosahedronGeometry(1,1);
+{const pa=bushGeo.attributes.position,v=new THREE.Vector3();for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i);
+  v.multiplyScalar(1+Math.sin(v.x*5.3+v.z*3.1)*.07);pa.setXYZ(i,v.x,v.y,v.z);}bushGeo.computeVertexNormals();}
+const shrubs=new THREE.InstancedMesh(bushGeo,new THREE.MeshStandardMaterial({roughness:.95}),330);
+{let n=0,b=0;const col=new THREE.Color();
+ const put=(x,z,s)=>{if(b>=100||inWater(x,z)||onStreet(x,z)||rr()<.45)return;b++;
+  const bloom=rr()>.86,base=bloom?null:[.29+rr()*.05,.3,.3+rr()*.08],ry=rr()*6.28;
+  const parts=[[0,.62,0,1],[.75,.42,.25,.72],[-.6,.38,-.3,.66]];
+  for(const[ox,oy,oz,k]of parts){const c=Math.cos(ry),sn=Math.sin(ry);
+   dummy.position.set(x+(ox*c-oz*sn)*s,oy*s*k,z+(ox*sn+oz*c)*s);dummy.rotation.set(rr()*3,rr()*3,rr()*3);
+   dummy.scale.set(s*k*.62,s*k*.5,s*k*.62);dummy.updateMatrix();shrubs.setMatrixAt(n,dummy.matrix);
+   if(bloom)col.set(rr()>.5?'#e9b3c1':'#f2ccd5');else col.setHSL(base[0],base[1],base[2]+(k<1?.04:0));
+   shrubs.setColorAt(n,col);n++;}};
  for(const[bx,bz,br]of spots)for(let i=0;i<11;i++){const a=i/11*Math.PI*2+rr()*.4;
   put(bx+Math.cos(a)*(br+1+rr()*2.2),bz+Math.sin(a)*(br*.9+1+rr()*2.2),.85+rr()*.95);}
  for(const p of PATHS)for(const[x,z]of p)if(rr()>.5)put(x+(rr()-.5)*6,z+(rr()-.5)*6,.7+rr()*.8);
  for(let i=0;i<120;i++){const x=-52+rr()*104,z=-52+rr()*104;if(!inSpot(x,z,1))put(x,z,.65+rr()*1.05);}
  shrubs.count=n;}
-shrubs.castShadow=false;shrubs.receiveShadow=true;scene.add(shrubs);
-const tufts=new THREE.InstancedMesh(new THREE.ConeGeometry(.4,1.1,7),
- new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),150);
+shrubs.castShadow=true;shrubs.receiveShadow=true;scene.add(shrubs);
+const tufts=new THREE.InstancedMesh(new THREE.ConeGeometry(.16,1,4),
+ new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),450);
 {let n=0;const col=new THREE.Color();
- for(let i=0;i<3000&&n<850;i++){const x=-54+rr()*108,z=-54+rr()*108;
+ for(let i=0;i<3000&&n<450;i++){const x=-54+rr()*108,z=-54+rr()*108;
   if(inWater(x,z)||onStreet(x,z)||inSpot(x,z))continue;
-  dummy.position.set(x,.45,z);dummy.rotation.set((rr()-.5)*.3,rr()*3,(rr()-.5)*.3);
-  const s=.7+rr()*1.15;dummy.scale.set(s,s*(.8+rr()*.7),s);dummy.updateMatrix();
-  tufts.setMatrixAt(n,dummy.matrix);tufts.setColorAt(n,col.setHSL(.27+rr()*.05,.25,.5+rr()*.1));n++;}
+  const h=.5+rr()*.5,l=.3+rr()*.08;
+  for(let j=0;j<3&&n<450;j++){dummy.position.set(x+(rr()-.5)*.35,h*.45,z+(rr()-.5)*.35);
+   dummy.rotation.set((rr()-.5)*.6,rr()*3,(rr()-.5)*.6);dummy.scale.set(1,h*(.8+rr()*.4),1);dummy.updateMatrix();
+   tufts.setMatrixAt(n,dummy.matrix);tufts.setColorAt(n,col.setHSL(.26+rr()*.05,.32,l));n++;}}
  tufts.count=n;}
 tufts.receiveShadow=true;scene.add(tufts);
 const flowers=new THREE.InstancedMesh(new THREE.SphereGeometry(.18,8,7),new THREE.MeshStandardMaterial({roughness:.7}),70);
