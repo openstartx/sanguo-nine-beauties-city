@@ -72,7 +72,7 @@ const envT=ctex(512,256,c=>{const g=c.createLinearGradient(0,0,0,256);
  s.addColorStop(.25,'rgba(255,190,110,.85)');s.addColorStop(1,'rgba(255,160,80,0)');
  c.fillStyle=s;c.fillRect(0,0,512,256);});
 envT.mapping=THREE.EquirectangularReflectionMapping;
-scene.environment=new THREE.PMREMGenerator(ren).fromEquirectangular(envT).texture;
+// 水面反射以碎光紋理＋光帶＋倒影呈現（不跑 PMREM，保載入效能）
 // 天空穹頂與夕陽
 const sky=new THREE.Mesh(new THREE.SphereGeometry(280,24,16),new THREE.MeshBasicMaterial({side:THREE.BackSide,fog:false,
  map:ctex(64,512,c=>{const g=c.createLinearGradient(0,0,0,512);g.addColorStop(0,'#7fb2d9');
@@ -85,18 +85,18 @@ sunDisc.position.set(-105,26,-185);sunDisc.lookAt(0,4,0);scene.add(sunDisc);
 // 光影：夕陽低角度長陰影＋燈籠點光
 scene.add(new THREE.HemisphereLight(0xffe3bc,0x5d6b42,1.05));
 const sun=new THREE.DirectionalLight(0xffb066,3.1);sun.position.set(-72,32,36);sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;
 sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.0004;sun.shadow.normalBias=.08;
 scene.add(sun);scene.add(sun.target);
 const fill=new THREE.DirectionalLight(0xa8c4e8,.42);fill.position.set(48,30,-26);scene.add(fill);
 const lanternLights=[];
-for(const[x,y,z,b]of[[0,9,-10,34],[18,8,2,26],[34,8,-6,22],[-34,8,-4,20],[0,10,42,26]]){
+for(const[x,y,z,b]of[[0,9,-10,34],[18,8,2,26],[0,10,42,26]]){
  const l=new THREE.PointLight(0xff9d4d,b,42,1.9);l.position.set(x,y,z);scene.add(l);
  lanternLights.push({l,b,ph:Math.random()*6.28});}
 // 地形：城內平坦、城外緩丘、頂點色草斑
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 const noise2=(x,z)=>Math.sin(x*.16+z*.1)*.5+Math.sin(x*.055-z*.135+1.7)*.35+Math.sin((x+z)*.26)*.15;
-const terrGeo=new THREE.PlaneGeometry(340,340,110,110);terrGeo.rotateX(-Math.PI/2);
+const terrGeo=new THREE.PlaneGeometry(340,340,72,72);terrGeo.rotateX(-Math.PI/2);
 {const pos=terrGeo.attributes.position,colors=new Float32Array(pos.count*3);
  const cA=new THREE.Color('#ffffff'),cB=new THREE.Color('#cfe0ae'),cC=new THREE.Color('#e6d9a8'),tc=new THREE.Color();
  for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),d=Math.hypot(x,z);
@@ -147,7 +147,7 @@ ribbon([[-38,-12],[-30,-8]],4,dirtMat,.04);ribbon([[38,-24],[33,-10]],4,dirtMat,
 ribbon([[-28,26],[-14,34],[0,38]],4,dirtMat,.04);ribbon([[28,26],[16,34],[4,38]],4,dirtMat,.04);
 // 水系：不規則湖岸＋沙岸＋石圈＋反射＋落瓣＋溪流
 const waterMat=new THREE.MeshStandardMaterial({map:waterMap,bumpMap:waterMap,bumpScale:.35,
- transparent:true,opacity:.94,roughness:.08,metalness:.55,envMapIntensity:1.5});
+ transparent:true,opacity:.94,roughness:.12,metalness:.38});
 const sandMat=new THREE.MeshStandardMaterial({map:sandTex,roughness:1,polygonOffset:true,polygonOffsetFactor:-1});
 function blob(rx,rz,seed){const shape=new THREE.Shape(),r=rnd(seed);
  const wob=Array.from({length:9},()=>.9+r()*.2);
@@ -179,7 +179,7 @@ const shoreRocks=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(.85,0),
   put(4+Math.cos(a)*(17.8+rr()*1.4),9+Math.sin(a)*(12.8+rr()*1.2),.8+rr()*1.1);}
  for(let i=0;i<80;i++){const x=-64+rr()*128;put(x,9+Math.sin(x*.04)*2.2+(rr()>.5?5.4:-5.4)+(rr()-.5),.6+rr()*.9);}
  shoreRocks.count=n;}
-shoreRocks.castShadow=true;shoreRocks.receiveShadow=true;scene.add(shoreRocks);
+shoreRocks.castShadow=false;shoreRocks.receiveShadow=true;scene.add(shoreRocks);
 const petalGeo=new THREE.CircleGeometry(.3,8);petalGeo.rotateX(-Math.PI/2);
 const waterPetals=new THREE.InstancedMesh(petalGeo,new THREE.MeshStandardMaterial(
  {color:0xf6c3d4,roughness:.7,transparent:true,opacity:.92}),170);
@@ -239,9 +239,9 @@ function groundBuilding(holder,footW,footD,name){
  apron.rotation.x=-Math.PI/2;apron.position.y=.03;apron.receiveShadow=true;apron.renderOrder=1;holder.add(apron);
  const pm=stoneMat(footW,4);
  const base=new THREE.Mesh(new THREE.BoxGeometry(footW+3.8,.4,footD+3.8),pm);
- base.position.y=.2;base.castShadow=true;base.receiveShadow=true;holder.add(base);
+ base.position.y=.2;base.castShadow=false;base.receiveShadow=true;holder.add(base);
  const top=new THREE.Mesh(new THREE.BoxGeometry(footW+2.3,.48,footD+2.3),pm);
- top.position.y=.6;top.castShadow=true;top.receiveShadow=true;holder.add(top);
+ top.position.y=.6;top.castShadow=false;top.receiveShadow=true;holder.add(top);
  for(let i=0;i<3;i++){const step=new THREE.Mesh(new THREE.BoxGeometry(5.2-i*.7,.26,1),pm);
   step.position.set(0,.72-i*.26,footD/2+1.7+i*.85);step.castShadow=true;step.receiveShadow=true;holder.add(step);}
  for(const sx of[-1,1]){const bx=sx*Math.min(footW*.4,6.8),bz=footD/2+1.5;
@@ -288,7 +288,7 @@ const shrubs=new THREE.InstancedMesh(new THREE.SphereGeometry(1.1,12,9),
  for(const[x,z]of ringPts)if(rr()>.45)put(x+(rr()-.5)*5,z+(rr()-.5)*5,.7+rr()*.8);
  for(let i=0;i<90;i++){const x=-54+rr()*108,z=-40+rr()*88;if(!onStreet(x,z))put(x,z,.65+rr()*1.05);}
  shrubs.count=n;}
-shrubs.castShadow=true;shrubs.receiveShadow=true;scene.add(shrubs);
+shrubs.castShadow=false;shrubs.receiveShadow=true;scene.add(shrubs);
 const tufts=new THREE.InstancedMesh(new THREE.ConeGeometry(.4,1.1,7),
  new THREE.MeshStandardMaterial({roughness:1,flatShading:true}),850);
 {let n=0;const col=new THREE.Color();
