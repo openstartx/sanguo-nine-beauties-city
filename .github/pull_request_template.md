@@ -33,5 +33,5 @@
 ## 檢查
 
 - [ ] 沒有生成或新增素材
-- [ ] 只動了允許的檔案（`layout-v2.html`、`layout-v2-art.html`、`taoyuan_plots.json`）
+- [ ] 只動了允許的檔案（`index.html`、`taoyuan_plots.json`）
 - [ ] 顏色符合色板，或已說明新增原因
