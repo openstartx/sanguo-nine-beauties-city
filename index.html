@@ -6,7 +6,7 @@
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script></head>
 <body><canvas id="frame" style="position:fixed;left:0;top:0;width:min(46vw,520px);pointer-events:none;z-index:1;opacity:.92"></canvas><div id="load">桃源城載入中…</div><div id="ui"><h1>江東・九美桃源城</h1><p>拖曳旋轉・雙指縮放</p></div>
 <script type="module">
-import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{OrbitControls}from'three/addons/controls/OrbitControls.js';
+import * as THREE from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';import{OrbitControls}from'three/addons/controls/OrbitControls.js';import{EffectComposer}from'three/addons/postprocessing/EffectComposer.js';import{RenderPass}from'three/addons/postprocessing/RenderPass.js';import{ShaderPass}from'three/addons/postprocessing/ShaderPass.js';import{OutputPass}from'three/addons/postprocessing/OutputPass.js';
 // 江東・九美桃源城 公開靜態版（第一層 V2 佈局＋美術統一規格 V1）
 // 佈局：6 座九美特色宅＋7 處公共設施，座標見 taoyuan_plots.json。不新增建築、不生成新素材。
 const scene=new THREE.Scene();scene.fog=new THREE.Fog(0xe4e6dc,95,260);
@@ -650,6 +650,49 @@ const pn=300,pos=new Float32Array(pn*3);for(let i=0;i<pn;i++){pos.set([(Math.ran
 const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
 const petals=new THREE.Points(pg,new THREE.PointsMaterial({color:0xf6b8c9,size:.55,transparent:true,opacity:.85}));scene.add(petals);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+// 插畫視角（網址加 ?v=art）：固定斜俯視＋插畫濾鏡（移軸景深、暖色調、暗角、紙紋）。預設畫面不變。
+const ART=(()=>{try{return new URLSearchParams(location.search).get('v')==='art';}catch(e){return false;}})();
+let renderFrame=()=>ren.render(scene,cam);
+if(ART){
+ cam.fov=28;cam.updateProjectionMatrix();
+ const POL=.9,AZ0=0,AZR=.55;
+ ctl.minPolarAngle=ctl.maxPolarAngle=POL;ctl.minAzimuthAngle=AZ0-AZR;ctl.maxAzimuthAngle=AZ0+AZR;
+ ctl.minDistance=70;ctl.maxDistance=280;ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.screenSpacePanning=false;
+ const D0=innerWidth<innerHeight?250:165;
+ ctl.target.set(4,0,-2);cam.position.set(4+Math.sin(AZ0)*Math.sin(POL)*D0,Math.cos(POL)*D0,-2+Math.cos(AZ0)*Math.sin(POL)*D0);
+ const TB=46;LIFE.push(()=>{const t=ctl.target;t.y=0;const r=Math.hypot(t.x-4,t.z+2);if(r>TB){t.x=4+(t.x-4)*TB/r;t.z=-2+(t.z+2)*TB/r;}});
+ const ui=document.querySelector('#ui p');if(ui)ui.textContent='拖曳平移・雙指縮放';
+ const pr=Math.min(devicePixelRatio,1.5);
+ const rt=new THREE.WebGLRenderTarget(innerWidth*pr,innerHeight*pr,{type:THREE.HalfFloatType,samples:4});
+ const comp=new EffectComposer(ren,rt);comp.setPixelRatio(pr);comp.setSize(innerWidth,innerHeight);
+ comp.addPass(new RenderPass(scene,cam));comp.addPass(new OutputPass());
+ const grade=new ShaderPass({uniforms:{tDiffuse:{value:null},res:{value:new THREE.Vector2(innerWidth*pr,innerHeight*pr)},dusk:{value:DUSK?1:0}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 res;uniform float dusk;varying vec2 vUv;
+  float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+  void main(){vec2 px=1./res;
+   float band=smoothstep(.26,.5,abs(vUv.y-.5));float r=band*2.6*res.y/900.;
+   vec3 c=texture2D(tDiffuse,vUv).rgb;
+   if(r>.05){vec3 a=c;float w=1.;
+    for(int i=0;i<12;i++){float t=float(i)*2.39996;float k=sqrt((float(i)+.5)/12.);vec2 o=vec2(cos(t),sin(t))*k*r*px;a+=texture2D(tDiffuse,vUv+o).rgb;w+=1.;}
+    c=a/w;}
+   // 柔光：亮部微微暈開
+   vec3 g=vec3(0.);for(int i=0;i<8;i++){float t=float(i)*.785398;g+=texture2D(tDiffuse,vUv+vec2(cos(t),sin(t))*px*6.).rgb;}g/=8.;
+   c+=max(g-.72,0.)*.55;
+   // 色調：暖、略提飽和、柔和對比，暗部帶暖棕而不是死黑
+   float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.2);
+   c=c*c*(3.-2.*c)*.35+c*.65;
+   c=mix(c,c*vec3(1.05,1.,.9),.55-dusk*.25);
+   c=mix(vec3(.07,.045,.035),vec3(1.),c);
+   // 暗角＋紙紋
+   vec2 q=vUv-.5;float v=smoothstep(.85,.25,length(q*vec2(1.,1.15)));c*=mix(.72,1.,v);
+   c+=(h(vUv*res)-.5)*.025;
+   gl_FragColor=vec4(c,1.);}`});
+ comp.addPass(grade);
+ addEventListener('resize',()=>{comp.setSize(innerWidth,innerHeight);grade.uniforms.res.value.set(innerWidth*pr,innerHeight*pr);});
+ renderFrame=()=>comp.render();
+ window.__art=true;
+}
 ren.setAnimationLoop(t=>{petals.rotation.y=t*.00003;petals.position.y=-((t*.0012)%35)+17;
  waterMap.offset.x=(t*.000012)%1;waterMap.offset.y=Math.sin(t*.0004)*.01;
  waterPetals.rotation.y=Math.sin(t*.00021)*.02;
@@ -658,7 +701,7 @@ ren.setAnimationLoop(t=>{petals.rotation.y=t*.00003;petals.position.y=-((t*.0012
  for(const ll of lanternLights)ll.l.intensity=ll.b+Math.sin(t*.005+ll.ph)*ll.b*.14;
  for(const f of LIFE)f(t);
  {const d=cam.position.distanceTo(ctl.target);scene.fog.near=d+FOG.a;scene.fog.far=d*1.4+FOG.b;}
- ctl.update();ren.render(scene,cam);});
+ ctl.update();renderFrame();});
 </script>
 <!--TAOYUAN-PLAY-->
 <style>
