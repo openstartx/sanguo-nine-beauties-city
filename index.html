@@ -624,7 +624,23 @@ if(DUSK){
  sunDisc.visible=true;sunDisc.material.color.set(0xffc27a);sunDisc.position.copy(sun.position).normalize().multiplyScalar(255);sunDisc.lookAt(0,0,0);
  document.body.style.background='#e9c3a3';}
 // 網頁版三美頭像釘在 3D 住所前（不再浮在空中）；只調整位置，不改介面層程式
+// 三美 3D 人物（Meshy，1 萬面）：站在住所前、面向廣場、輕微呼吸擺動；檔案不存在就略過
+const CH_H=4.2,CHAR3D=[['char-daqiao','大喬',10.4,0,-.6],['char-xiaoqiao','小喬',31.6,0,-28.6],['char-sunshangxiang','孫尚香',-16.2,0,20.4]];
+const CH_TOP={};
+const groundAt=(x,z)=>{const rc=new THREE.Raycaster(new THREE.Vector3(x,40,z),new THREE.Vector3(0,-1,0));
+ const ms=[];scene.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh)ms.push(m);});const hit=rc.intersectObjects(ms,false).find(h=>h.object.isMesh&&!h.object.isInstancedMesh&&!h.object.material.transparent&&h.face&&h.face.normal.y>.5);
+ return hit?hit.point.y:Math.max(terrH(x,z),0);};
+for(const[file,nm,x,y0,z]of CHAR3D){const y=groundAt(x,z)+.03;try{const o=await load(file);
+  const b=new THREE.Box3().setFromObject(o),s=b.getSize(new THREE.Vector3()),k=CH_H/s.y;o.scale.setScalar(k);
+  const b2=new THREE.Box3().setFromObject(o);o.position.set(-(b2.min.x+b2.max.x)/2,-b2.min.y,-(b2.min.z+b2.max.z)/2);
+  o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});stylize(o,k,false);
+  const g=new THREE.Group();g.add(o);g.position.set(x,y,z);g.rotation.y=Math.atan2(-x,-z);scene.add(g);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(1.1,24),shadowMat);disc.rotation.x=-Math.PI/2;disc.position.set(x,y+.05,z);scene.add(disc);
+  CH_TOP[nm]=y+CH_H+.4;const ph=Math.random()*6;
+  LIFE.push(t=>{o.scale.y=k*(1+Math.sin(t*.0018+ph)*.008);g.rotation.y=Math.atan2(-x,-z)+Math.sin(t*.0005+ph)*.12;});
+ }catch(e){console.warn('char',file,e);}}
 {const ANCH={'大喬':[14,.6,0],'小喬':[38.5,3.4,-36.5],'孫尚香':[-17,.6,24]},v=new THREE.Vector3();
+ for(const[,nm,x,,z]of CHAR3D)if(CH_TOP[nm])ANCH[nm]=[x,CH_TOP[nm],z];
  LIFE.push(()=>{for(const el of document.querySelectorAll('#chars .char')){const nm=Object.keys(ANCH).find(k=>el.textContent.includes(k));if(!nm)continue;
   v.set(...ANCH[nm]).project(cam);const vis=v.z<1&&Math.abs(v.x)<1.05&&v.y<1.05&&v.y>-1.2;
   el.style.left=((v.x+1)/2*innerWidth).toFixed(1)+'px';el.style.top=((1-v.y)/2*innerHeight).toFixed(1)+'px';
